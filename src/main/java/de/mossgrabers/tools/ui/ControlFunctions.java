@@ -6,12 +6,17 @@ package de.mossgrabers.tools.ui;
 
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.StackPane;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -141,5 +146,36 @@ public final class ControlFunctions
     {
         if (control != null)
             Platform.runLater (control::requestFocus);
+    }
+
+
+    /**
+     * Adds an 'X' (as a button) to the given text field which by clicking clears the text in the
+     * field.
+     *
+     * @param textField The text field to which to add the 'X'
+     * @param promptID The ID of the prompt to set for the text field (retrieved with
+     *            Functions.getMessage)
+     * @param cssFieldStyle The CSS style to set for the text field
+     * @param cssButtonStyle The CSS style to set for the clear button
+     * @return The stack pane which combines the text field and the X-button
+     */
+    public static StackPane addClearButton (final TextField textField, final String promptID, final String cssFieldStyle, final String cssButtonStyle)
+    {
+        textField.setPromptText (Functions.getMessage (promptID));
+        textField.getStyleClass ().add (cssFieldStyle);
+
+        final Button clearButton = new Button ("✕");
+        clearButton.getStyleClass ().add (cssButtonStyle);
+        clearButton.visibleProperty ().bind (textField.textProperty ().isNotEmpty ());
+        clearButton.setOnAction (_ -> textField.clear ());
+
+        StackPane.setAlignment (clearButton, Pos.CENTER_RIGHT);
+        StackPane.setMargin (clearButton, new Insets (0, 5, 0, 0));
+
+        // Prevent the button from stealing focus from the text field
+        clearButton.setFocusTraversable (false);
+
+        return new StackPane (textField, clearButton);
     }
 }

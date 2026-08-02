@@ -18,6 +18,7 @@ import javafx.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -28,7 +29,47 @@ import java.util.List;
  */
 public class TraversalManager
 {
-    private final List<Node> widgets = new ArrayList<> ();
+    private final List<Node>        widgets    = new ArrayList<> ();
+    private Stage                   stage;
+
+    private static Object           enableLock = new Object ();
+    private static TraversalManager current    = null;
+    private static TraversalManager previous   = null;
+
+
+    public static void enable (final TraversalManager traversalManager)
+    {
+        if (traversalManager == null)
+            return;
+
+        synchronized (enableLock)
+        {
+            if (current != null)
+            {
+                current.enableInternal (false);
+                previous = current;
+            }
+
+            current = traversalManager;
+            traversalManager.enableInternal (true);
+        }
+    }
+
+
+    public static void disable ()
+    {
+        synchronized (enableLock)
+        {
+            if (current == null)
+                return;
+
+            current.enableInternal (false);
+            current = previous;
+            final TraversalManager traversalManager = previous;
+            previous = null;
+            enable (traversalManager);
+        }
+    }
 
 
     /**
@@ -38,7 +79,7 @@ public class TraversalManager
      */
     public void register (final Stage stage)
     {
-        stage.addEventFilter (KeyEvent.KEY_PRESSED, this::handleKey);
+        this.stage = stage;
     }
 
 
@@ -50,6 +91,33 @@ public class TraversalManager
     public void add (final Node widget)
     {
         this.widgets.add (widget);
+    }
+
+
+    /**
+     * Get the first widget, if present.
+     *
+     * @return The first widget
+     */
+    public Optional<Node> getFirst ()
+    {
+        return this.widgets.isEmpty () ? Optional.empty () : Optional.of (this.widgets.get (0));
+    }
+
+
+    /**
+     * Turn the traversal manager on/off.
+     *
+     * @param enable True to enable
+     */
+    private void enableInternal (final boolean enable)
+    {
+        if (this.stage == null)
+            return;
+        if (enable)
+            this.stage.addEventFilter (KeyEvent.KEY_PRESSED, this::handleKey);
+        else
+            this.stage.removeEventFilter (KeyEvent.KEY_PRESSED, this::handleKey);
     }
 
 

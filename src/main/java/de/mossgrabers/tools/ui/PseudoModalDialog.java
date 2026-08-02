@@ -10,6 +10,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -28,6 +29,7 @@ import javafx.stage.Stage;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 
@@ -225,6 +227,7 @@ public abstract class PseudoModalDialog
     private void close (final Boolean result)
     {
         Platform.runLater (() -> {
+            TraversalManager.disable ();
             this.removeOverlay ();
             this.future.complete (result);
         });
@@ -273,7 +276,14 @@ public abstract class PseudoModalDialog
         });
 
         host.getChildren ().add (this.overlay);
+
+        TraversalManager.enable (this.traversalManager);
         this.content.requestFocus ();
+        Platform.runLater (() -> {
+            final Optional<Node> first = this.traversalManager.getFirst ();
+            if (first.isPresent ())
+                first.get ().requestFocus ();
+        });
     }
 
 
