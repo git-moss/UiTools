@@ -7,6 +7,7 @@ package de.mossgrabers.tools;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.text.Normalizer;
 import java.util.Set;
 
 
@@ -113,5 +114,48 @@ public final class FileUtils
         createdNames.add (dosFilename);
 
         return dosFilename;
+    }
+
+
+    /**
+     * Removes illegal characters from file names to be safe on Windows, MacOS and Linux.
+     *
+     * @param filename A potential filename
+     * @return The filename with illegal characters replaced by an underscore
+     */
+    public static String createSafeFilename (final String filename)
+    {
+        if (filename == null)
+            return "Unnamed";
+
+        // Normalize UNICODE (optional but recommended)
+        String sanitized = Normalizer.normalize (filename, Normalizer.Form.NFKC);
+
+        // Remove control characters
+        sanitized = sanitized.replaceAll ("[\\p{Cntrl}]", "");
+
+        // Replace invalid filename characters
+        // Windows forbidden: \ / : * ? " < > |
+        // Also remove Unix path separator /
+        // A dot is kept - it is a valid file name character (e.g. "My.File")
+        sanitized = sanitized.replaceAll ("[\\\\/:*?\"<>|&']", "_");
+
+        // Remove leading/trailing spaces and dots (Windows issue)
+        sanitized = sanitized.replaceAll ("^[ .]+", "");
+        sanitized = sanitized.replaceAll ("[ .]+$", "");
+        if (sanitized.isBlank ())
+            return "Unnamed";
+
+        // Avoid reserved Windows filenames
+        final String upper = sanitized.toUpperCase ();
+        if (upper.matches ("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]"))
+            sanitized = "_" + sanitized;
+
+        // Limit length
+        final int MAX_LENGTH = 255;
+        if (sanitized.length () > MAX_LENGTH)
+            sanitized = sanitized.substring (0, MAX_LENGTH);
+
+        return sanitized;
     }
 }
