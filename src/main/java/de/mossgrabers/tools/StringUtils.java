@@ -88,6 +88,26 @@ public class StringUtils
 
 
     /**
+     * Replaces multiple whitespace characters with a single space character.
+     * 
+     * @param text The text to consolidate
+     * @param blankDefault If the result of the function is a blank text, this value is returned
+     *            instead
+     * @return The consolidated text, an empty string if text is null
+     */
+    public static String consolidateWhitespace (final String text, final String blankDefault)
+    {
+        if (text != null)
+        {
+            final String trimmed = text.trim ();
+            if (!trimmed.isBlank ())
+                return trimmed.replaceAll ("\\s+", " ");
+        }
+        return blankDefault;
+    }
+
+
+    /**
      * Pad a string with spaces at the left.
      *
      * @param text The text to pad
